@@ -1,0 +1,79 @@
+# -*- coding: utf-8; mode: tcl; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*- vim:fenc=utf-8:ft=tcl:et:sw=4:ts=4:sts=4
+
+PortSystem          1.0
+PortGroup           github  1.0
+
+github.setup        tnayuki dockless 0.6.0 v
+revision            0
+distname            dockless
+
+categories          sysutils
+supported_archs     arm64
+license             MIT
+maintainers         nomaintainer
+
+description         Linux containers, one lightweight VM each, behind the Docker Engine API
+
+long_description \
+    dockless runs Linux containers on macOS without a Linux kernel: \
+    each container gets one lightweight virtual machine built on \
+    Hypervisor.framework, and containers are served behind the Docker \
+    Engine API, so Docker's own CLI and Compose are its clients. \
+    The released binaries are built for macOS 26 or later on Apple Silicon.
+
+homepage            https://github.com/tnayuki/dockless
+
+depends_run         port:docker \
+                    port:docker-compose-plugin
+
+checksums           rmd160  98c49c54d7e92b20a1fefbd005f2c060b1843c04 \
+                    sha256  bcc6f46ff2a6d4802348e28fb125fe0f41b249e43e55312223091ab57bae001c \
+                    size    11094106
+
+universal_variant   no
+installs_libs       no
+
+use_zip             yes
+extract.mkdir       yes
+
+use_configure       no
+build               {}
+
+if {${os.major} < 25} {
+    known_fail      yes
+    pre-fetch {
+        ui_error "${name} requires macOS 26 or later."
+        return -code error "incompatible OS version"
+    }
+}
+
+# dockless finds docker-init and the GPU libraries beside its binary.
+destroot {
+    set libexecdir ${destroot}${prefix}/libexec/${name}
+    xinstall -d ${libexecdir}
+    xinstall -m 0755 ${worksrcpath}/dockless \
+                     ${worksrcpath}/docker-init \
+                     ${libexecdir}/
+    xinstall -m 0644 ${worksrcpath}/libgfxstream_backend.dylib \
+                     ${worksrcpath}/libvulkan_kosmickrisp.dylib \
+                     ${libexecdir}/
+    ln -s ../libexec/${name}/dockless ${destroot}${prefix}/bin/dockless
+
+    xinstall -d ${destroot}${prefix}/share/doc/${name}
+    copy ${worksrcpath}/LICENSE \
+         ${worksrcpath}/NOTICE \
+         ${destroot}${prefix}/share/doc/${name}/
+    copy ${worksrcpath}/LICENSES ${destroot}${prefix}/share/doc/${name}/
+}
+
+notes {
+To have launchd start the server when a client connects, and Docker's CLI use it:
+
+    dockless service install
+    docker context create dockless --docker host=unix://$HOME/.dockless/docker.sock
+    docker context use dockless
+
+`docker compose` is available when the docker-compose-plugin port is installed.
+
+Before uninstalling: dockless service uninstall
+}
