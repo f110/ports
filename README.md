@@ -22,3 +22,16 @@ rsync://rsync.macports.org/macports/release/tarballs/ports.tar [default]
 ```
 
 Some ports is override to default port. Hence, You should add a line above the default.
+
+# Sync to the MacPorts sources directory
+
+Copy the working tree to the directory under `/opt/local/var/macports/sources`.
+Dotfiles, `PortIndex` and the `work` symlinks created by `port` are excluded.
+
+```
+$ sudo rsync -av --delete --exclude='.*' --exclude='PortIndex*' --exclude='/*/*/work' \
+    /path/to/ports/ \
+    /opt/local/var/macports/sources/github.com/f110/ports/
+```
+
+The trailing slash of the source path is required. Add `-n` to check the changes without copying.
