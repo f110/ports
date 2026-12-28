@@ -1,0 +1,40 @@
+# -*- coding: utf-8; mode: tcl; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*- vim:fenc=utf-8:ft=tcl:et:sw=4:ts=4:sts=4
+
+PortSystem          1.0
+PortGroup           golang 1.0
+
+go.setup            github.com/f110/heimdallr 0.18.0-alpha.3 v
+go.offline_build    no
+go.toolchain_min    1.27
+github.tarball_from archive
+revision            0
+
+description         Client commands of heimdallr, an identity-aware proxy
+
+long_description    heimdallr is a zero trust proxy. This port provides the \
+                    commands for the users of the proxy, heim and \
+                    docker-credential-heimdallr.
+
+categories          sysutils
+installs_libs       no
+license             MIT
+maintainers         nomaintainer
+
+supported_archs     x86_64 arm64
+
+checksums           rmd160  b0f29932a3faa4ffd7bf66fd925d4002c4307884 \
+                    sha256  72e3a48fbaf1d1c2272f6c62ad751492057856419fe1b13548eefc055b94e3a1 \
+                    size    912992
+
+set client_commands {heim docker-credential-heimdallr}
+
+build.pre_args-append \
+    -o ${worksrcpath}/bin/ \
+    -ldflags \"-s -w -X go.f110.dev/heimdallr/pkg/version.Version=v${version}\"
+build.args          [lmap c ${client_commands} {string cat ./cmd/ ${c}}]
+
+destroot {
+    foreach c ${client_commands} {
+        xinstall -m 0755 ${worksrcpath}/bin/${c} ${destroot}${prefix}/bin/
+    }
+}
